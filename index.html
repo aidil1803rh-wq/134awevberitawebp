@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penyiap Gambar Sampul Berita</title>
+<style>
+  :root {
+    --oranye: #FE5000;
+    --hitam: #101820;
+    --abu: #6b7280;
+    --garis: #e5e7eb;
+    --latar: #f7f7f8;
+    --hijau: #15803d;
+    --merah: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--latar); color: var(--hitam); line-height: 1.5; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 24px; margin: 8px 0 4px; }
+  h1 span { color: var(--oranye); }
+  .sub { color: var(--abu); margin: 0 0 18px; font-size: 14px; }
+  .kartu { background: #fff; border: 1px solid var(--garis); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .kartu h2 { font-size: 16px; margin: 0 0 12px; }
+  #area-jatuh { border: 2px dashed #cbd5e1; border-radius: 14px; padding: 28px 16px; text-align: center; background: #fff; cursor: pointer; transition: .15s; }
+  #area-jatuh.aktif, #area-jatuh:hover { border-color: var(--oranye); background: #fff7f2; }
+  #area-jatuh strong { display: block; font-size: 16px; }
+  #area-jatuh small { color: var(--abu); }
+  .baris { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  select, input[type=number], input[type=text], input[type=password] { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: var(--hitam); }
+  .catatan { font-size: 12px; color: var(--abu); margin: 6px 0 0; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid transparent; padding: 8px 14px; font-size: 14px; font-weight: 600; }
+  .utama { background: var(--oranye); color: #fff; }
+  .utama:hover { background: #e04500; }
+  .biasa { background: #fff; border-color: #cbd5e1; color: var(--hitam); }
+  .biasa:hover { border-color: var(--hitam); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  .gambar-kartu { padding: 14px; }
+  .kepala { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .nama { font-weight: 700; word-break: break-all; font-size: 14px; }
+  .hapus { padding: 4px 10px; font-size: 13px; }
+  .isi { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .kanvas-bungkus { background: #e5e7eb; border-radius: 10px; overflow: hidden; line-height: 0; }
+  .kanvas-bungkus canvas { width: 100%; height: auto; display: block; cursor: grab; touch-action: none; }
+  .kanvas-bungkus canvas.geser { cursor: grabbing; }
+  .petunjuk { font-size: 12px; color: var(--abu); margin: 6px 0 0; }
+  .atur .sl { margin-bottom: 10px; }
+  .atur .sl-judul { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+  .atur .sl-judul span { color: var(--abu); font-weight: 500; }
+  .atur input[type=range] { width: 100%; accent-color: var(--oranye); }
+  .lencana { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin: 6px 0 4px; }
+  .aman { background: #dcfce7; color: var(--hijau); }
+  .lebih { background: #fee2e2; color: var(--merah); }
+  .proses { background: #fef3c7; color: #92400e; }
+  .info { font-size: 13px; color: var(--abu); margin: 2px 0 10px; }
+  .tombol { display: flex; flex-wrap: wrap; gap: 8px; }
+  .link-hasil { margin-top: 10px; font-size: 13px; }
+  .link-hasil .kotak { display: flex; gap: 6px; margin-top: 4px; }
+  .link-hasil input { font-size: 12px; }
+  .pesan { font-size: 13px; margin-top: 8px; }
+  .pesan.galat { color: var(--merah); }
+  details summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+  details[open] summary { margin-bottom: 12px; }
+  .cek { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+  .cek input { width: auto; }
+  @media (max-width: 700px) { .isi { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Penyiap <span>Gambar Sampul</span> Berita</h1>
+  <p class="sub">Atur posisi, zoom, terang, dan noise gambar, lalu kecilkan otomatis supaya pratinjau link muncul di WhatsApp. Semua diproses di browser kamu. Gambar hanya dikirim ke GitHub kalau kamu menekan &ldquo;Buat link&rdquo;.</p>
+
+  <div id="area-jatuh" tabindex="0" role="button" aria-label="Pilih gambar">
+    <strong>Klik di sini, tarik gambar ke sini, atau tempel (Ctrl+V)</strong>
+    <small>Bisa banyak gambar sekaligus &middot; JPG, PNG, WebP</small>
+    <input id="berkas" type="file" accept="image/*" multiple hidden>
+  </div>
+
+  <div class="kartu" style="margin-top:16px">
+    <h2>Pengaturan umum</h2>
+    <div class="baris">
+      <div>
+        <label for="ukuran">Ukuran gambar</label>
+        <select id="ukuran">
+          <option value="og" selected>1200 &times; 630 (disarankan untuk pratinjau link)</option>
+          <option value="wide">1280 &times; 720 (16:9)</option>
+          <option value="kotak">1080 &times; 1080 (persegi)</option>
+          <option value="asli">Rasio asli, sisi terpanjang 1200 px</option>
+        </select>
+      </div>
+      <div>
+        <label for="maks">Batas ukuran file (KB)</label>
+        <input id="maks" type="number" min="50" max="600" step="10" value="250">
+        <p class="catatan">Disarankan 250 KB atau kurang. Banyak laporan menyebut WhatsApp menolak gambar di atas sekitar 300 KB.</p>
+      </div>
+      <div>
+        <label for="fokus">Posisi awal potongan</label>
+        <select id="fokus">
+          <option value="0">Atas</option>
+          <option value="0.35" selected>Atas-tengah (cocok untuk foto orang)</option>
+          <option value="0.5">Tengah</option>
+          <option value="1">Bawah</option>
+        </select>
+        <p class="catatan">Mengubah ini mengembalikan posisi geser semua gambar.</p>
+      </div>
+      <div>
+        <label for="format">Format</label>
+        <select id="format">
+          <option value="image/jpeg" selected>JPG (paling aman)</option>
+          <option value="image/webp">WebP (lebih ringan, kurang aman)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="daftar-kartu"></div>
+
+  <details class="kartu" id="kotak-github">
+    <summary>Ingin dapat link gambar saja? (opsional, lewat GitHub)</summary>
+    <p class="catatan" style="margin-top:0">Gambar yang sudah diatur diunggah ke repo GitHub <b>publik</b> milikmu, lalu kamu dapat link yang bisa ditempel di mana saja, misalnya di plugin Featured Image from URL. Buat repo khusus gambar, lalu buat <i>fine-grained token</i> di GitHub dengan izin <b>Contents: Read and write</b> hanya untuk repo itu.</p>
+    <div class="baris">
+      <div><label for="gh-pemilik">Nama akun GitHub</label><input id="gh-pemilik" type="text" placeholder="contoh: aidil"></div>
+      <div><label for="gh-repo">Nama repo</label><input id="gh-repo" type="text" placeholder="contoh: gambar-sampul"></div>
+      <div><label for="gh-branch">Branch</label><input id="gh-branch" type="text" value="main"></div>
+      <div><label for="gh-folder">Folder di repo</label><input id="gh-folder" type="text" value="sampul"></div>
+    </div>
+    <div style="margin-top:12px">
+      <label for="gh-token">Token GitHub</label>
+      <input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_...">
+      <div class="cek"><input id="gh-ingat" type="checkbox"><label for="gh-ingat" style="margin:0;font-weight:400">Ingat token di browser ini (jangan dicentang kalau memakai komputer bersama)</label></div>
+      <p class="catatan">Token hanya dikirim ke api.github.com. Jangan pernah menaruhnya di dalam file HTML ini.</p>
+    </div>
+  </details>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===== Inti pemrosesan gambar ===== */
+  var PRESET = {
+    og:    { l: 1200, t: 630 },
+    wide:  { l: 1280, t: 720 },
+    kotak: { l: 1080, t: 1080 },
+    asli:  { l: 0, t: 0 }
+  };
+
+  function buatKanvasBawaan(w, h) {
+    var k = document.createElement('canvas');
+    k.width = w;
+    k.height = h;
+    return k;
+  }
+
+  function parBawaan(opsi) {
+    return { zoom: 1, fx: 0.5, fy: opsi.fokus, kecerahan: 0, kontras: 0, noise: 0 };
+  }
+
+  function ukuranTujuan(sw, sh, preset) {
+    if (preset.l) { return { w: preset.l, h: preset.t }; }
+    var skala = Math.min(1, 1200 / Math.max(sw, sh));
+    return { w: Math.round(sw * skala), h: Math.round(sh * skala) };
+  }
+
+  /* Letak dan ukuran gambar sumber di dalam bingkai hasil. fx/fy: 0 = rata kiri/atas, 1 = rata kanan/bawah. */
+  function geometri(sumber, opsi, par) {
+    var sw = sumber.naturalWidth || sumber.width;
+    var sh = sumber.naturalHeight || sumber.height;
+    var t = ukuranTujuan(sw, sh, PRESET[opsi.ukuran] || PRESET.og);
+    var s = Math.max(t.w / sw, t.h / sh) * par.zoom;
+    var dw = sw * s;
+    var dh = sh * s;
+    var rx = t.w - dw;
+    var ry = t.h - dh;
+    return { w: t.w, h: t.h, dw: dw, dh: dh, rx: rx, ry: ry, dx: rx * par.fx, dy: ry * par.fy };
+  }
+
+  function gambarKeKanvas(sumber, opsi, par, buatKanvas) {
+    var g = geometri(sumber, opsi, par);
+    var k = buatKanvas(g.w, g.h);
+    var ctx = k.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, g.w, g.h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sumber, g.dx, g.dy, g.dw, g.dh);
+    return k;
+  }
+
+  /* Kecerahan dan kontras, -50 sampai +50. */
+  function terapkanPenyesuaian(k, par) {
+    var b = par.kecerahan || 0;
+    var c = par.kontras || 0;
+    if (!b && !c) { return; }
+    var ctx = k.getContext('2d');
+    var data = ctx.getImageData(0, 0, k.width, k.height);
+    var p = data.data;
+    var f = 1 + c / 100;
+    var o = b * 2.55;
+    var tabel = new Uint8ClampedArray(256);
+    for (var i = 0; i < 256; i++) { tabel[i] = (i - 128) * f + 128 + o; }
+    for (var j = 0; j < p.length; j += 4) {
+      p[j] = tabel[p[j]];
+      p[j + 1] = tabel[p[j + 1]];
+      p[j + 2] = tabel[p[j + 2]];
+    }
+    ctx.putImageData(data, 0, 0);
+  }
+
+  function tundaSebentar() { return new Promise(function (selesai) { setTimeout(selesai, 0); }); }
+
+  /* Pembersih noise: filter bilateral (menghaluskan bintik tapi menjaga tepi). kekuatan 1-100. */
+  async function bersihkanNoise(k, kekuatan, batal) {
+    var w = k.width;
+    var h = k.height;
+    var ctx = k.getContext('2d');
+    var asal = ctx.getImageData(0, 0, w, h).data;
+    var keluar = ctx.createImageData(w, h);
+    var hasil = keluar.data;
+    var r = kekuatan > 60 ? 3 : 2;
+    var sigmaR = 8 + kekuatan * 0.45;
+    var sigmaS = r / 1.2;
+    var lebar = 2 * r + 1;
+    var bobotRuang = new Float32Array(lebar * lebar);
+    for (var dy0 = -r; dy0 <= r; dy0++) {
+      for (var dx0 = -r; dx0 <= r; dx0++) {
+        bobotRuang[(dy0 + r) * lebar + (dx0 + r)] = Math.exp(-(dx0 * dx0 + dy0 * dy0) / (2 * sigmaS * sigmaS));
+      }
+    }
+    var bobotWarna = new Float32Array(766);
+    for (var d0 = 0; d0 < 766; d0++) {
+      var rata = d0 / 3;
+      bobotWarna[d0] = Math.exp(-(rata * rata) / (2 * sigmaR * sigmaR));
+    }
+    var blok = 40;
+    for (var y0 = 0; y0 < h; y0 += blok) {
+      if (batal && batal()) { return false; }
+      var y1 = Math.min(h, y0 + blok);
+      for (var y = y0; y < y1; y++) {
+        for (var x = 0; x < w; x++) {
+          var pusat = (y * w + x) * 4;
+          var pr = asal[pusat];
+          var pg = asal[pusat + 1];
+          var pb = asal[pusat + 2];
+          var jr = 0, jg = 0, jb = 0, jb2 = 0;
+          for (var dy = -r; dy <= r; dy++) {
+            var yy = y + dy;
+            if (yy < 0 || yy >= h) { continue; }
+            for (var dx = -r; dx <= r; dx++) {
+              var xx = x + dx;
+              if (xx < 0 || xx >= w) { continue; }
+              var i = (yy * w + xx) * 4;
+              var cr = asal[i];
+              var cg = asal[i + 1];
+              var cb = asal[i + 2];
+              var sel = Math.abs(cr - pr) + Math.abs(cg - pg) + Math.abs(cb - pb);
+              var bobot = bobotRuang[(dy + r) * lebar + (dx + r)] * bobotWarna[sel];
+              jr += cr * bobot;
+              jg += cg * bobot;
+              jb += cb * bobot;
+              jb2 += bobot;
+            }
+          }
+          hasil[pusat] = jr / jb2;
+          hasil[pusat + 1] = jg / jb2;
+          hasil[pusat + 2] = jb / jb2;
+          hasil[pusat + 3] = 255;
+        }
+      }
+      await tundaSebentar();
+    }
+    ctx.putImageData(keluar, 0, 0);
+    return true;
+  }
+
+  /* Kanvas hasil akhir: posisi + zoom, lalu kecerahan/kontras, lalu pembersih noise. Mengembalikan null kalau dibatalkan. */
+  async function buatHasil(sumber, opsi, par, buatKanvas, batal) {
+    var k = gambarKeKanvas(sumber, opsi, par, buatKanvas || buatKanvasBawaan);
+    terapkanPenyesuaian(k, par);
+    if (par.noise > 0) {
+      var selesai = await bersihkanNoise(k, par.noise, batal);
+      if (!selesai) { return null; }
+    }
+    return k;
+  }
+
+  function skalakan(k, w, h, buatKanvas) {
+    var baru = buatKanvas(w, h);
+    var ctx = baru.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(k, 0, 0, w, h);
+    return baru;
+  }
+
+  function kanvasKeBlob(k, mime, kualitas) {
+    return new Promise(function (selesai) { k.toBlob(selesai, mime, kualitas); });
+  }
+
+  /* Cari kualitas tertinggi yang masih muat di batas ukuran. Mengembalikan null kalau tidak ada yang muat. */
+  async function enkode(k, mime, maksByte) {
+    var rendah = 0.45;
+    var tinggi = 0.92;
+    var blob = await kanvasKeBlob(k, mime, tinggi);
+    if (blob && blob.size <= maksByte) { return { blob: blob, kualitas: tinggi }; }
+    var terbaik = null;
+    for (var i = 0; i < 7; i++) {
+      var tengah = (rendah + tinggi) / 2;
+      blob = await kanvasKeBlob(k, mime, tengah);
+      if (blob && blob.size <= maksByte) { terbaik = { blob: blob, kualitas: tengah }; rendah = tengah; }
+      else { tinggi = tengah; }
+    }
+    if (terbaik) { return terbaik; }
+    blob = await kanvasKeBlob(k, mime, 0.45);
+    if (blob && blob.size <= maksByte) { return { blob: blob, kualitas: 0.45 }; }
+    return null;
+  }
+
+  /* Kecilkan sampai di bawah batas ukuran file: turunkan kualitas dulu, lalu perkecil dimensi. */
+  async function enkodeKeBatas(penuh, opsi, buatKanvas) {
+    buatKanvas = buatKanvas || buatKanvasBawaan;
+    var maks = opsi.maksKB * 1024;
+    var skala = 1;
+    var kanvas = penuh;
+    var hasil = null;
+    for (var langkah = 0; langkah < 10; langkah++) {
+      hasil = await enkode(kanvas, opsi.mime, maks);
+      if (hasil) { break; }
+      skala *= 0.88;
+      if (penuh.width * skala < 500) { break; }
+      kanvas = skalakan(penuh, Math.round(penuh.width * skala), Math.round(penuh.height * skala), buatKanvas);
+    }
+    var melebihi = false;
+    if (!hasil) {
+      hasil = { blob: await kanvasKeBlob(kanvas, opsi.mime, 0.45), kualitas: 0.45 };
+      melebihi = true;
+    }
+    return { blob: hasil.blob, w: kanvas.width, h: kanvas.height, kualitas: hasil.kualitas, melebihi: melebihi, diperkecil: skala < 1 };
+  }
+
+  async function proses(sumber, opsi, buatKanvas, par) {
+    var kanvas = await buatHasil(sumber, opsi, par || parBawaan(opsi), buatKanvas);
+    return enkodeKeBatas(kanvas, opsi, buatKanvas);
+  }
+
+  /* ===== Unggah ke GitHub (opsional) ===== */
+  function blobKeBase64(blob) {
+    return new Promise(function (selesai, gagal) {
+      var pembaca = new FileReader();
+      pembaca.onload = function () { selesai(String(pembaca.result).split(',')[1]); };
+      pembaca.onerror = function () { gagal(new Error('Gagal membaca gambar.')); };
+      pembaca.readAsDataURL(blob);
+    });
+  }
+
+  async function unggahKeGithub(blob, nama, cfg) {
+    var folder = (cfg.folder || '').replace(/^\/+|\/+$/g, '');
+    var path = (folder ? folder + '/' : '') + nama;
+    var alamat = 'https://api.github.com/repos/' + encodeURIComponent(cfg.pemilik) + '/' + encodeURIComponent(cfg.repo) +
+      '/contents/' + path.split('/').map(encodeURIComponent).join('/');
+    var res = await fetch(alamat, {
+      method: 'PUT',
+      headers: {
+        'Authorization': 'Bearer ' + cfg.token,
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: 'Tambah gambar sampul ' + nama,
+        content: await blobKeBase64(blob),
+        branch: cfg.branch || 'main'
+      })
+    });
+    if (!res.ok) {
+      var pesan = 'Gagal mengunggah (kode ' + res.status + ').';
+      if (res.status === 401) { pesan = 'Token ditolak. Periksa kembali token GitHub kamu.'; }
+      else if (res.status === 403) { pesan = 'Token tidak punya izin menulis, atau batas permintaan tercapai.'; }
+      else if (res.status === 404) { pesan = 'Repo atau branch tidak ditemukan, atau token belum diberi akses ke repo itu.'; }
+      else if (res.status === 422) { pesan = 'File dengan nama itu sudah ada. Coba unggah ulang.'; }
+      throw new Error(pesan);
+    }
+    var j = await res.json();
+    var sha = j.commit && j.commit.sha;
+    return {
+      cdn: 'https://cdn.jsdelivr.net/gh/' + cfg.pemilik + '/' + cfg.repo + '@' + (sha || cfg.branch) + '/' + path,
+      pages: 'https://' + cfg.pemilik + '.github.io/' + cfg.repo + '/' + path
+    };
+  }
+
+  /* ===== Tampilan ===== */
+  var elArea = document.getElementById('area-jatuh');
+  var elBerkas = document.getElementById('berkas');
+  var elDaftar = document.getElementById('daftar-kartu');
+  var elUmum = {
+    ukuran: document.getElementById('ukuran'),
+    maks: document.getElementById('maks'),
+    fokus: document.getElementById('fokus'),
+    format: document.getElementById('format')
+  };
+  var elGh = {
+    kotak: document.getElementById('kotak-github'),
+    pemilik: document.getElementById('gh-pemilik'),
+    repo: document.getElementById('gh-repo'),
+    branch: document.getElementById('gh-branch'),
+    folder: document.getElementById('gh-folder'),
+    token: document.getElementById('gh-token'),
+    ingat: document.getElementById('gh-ingat')
+  };
+  var semuaKartu = [];
+
+  function baca(kunci) { try { return localStorage.getItem(kunci); } catch (e) { return null; } }
+  function tulis(kunci, nilai) { try { localStorage.setItem(kunci, nilai); } catch (e) { /* abaikan */ } }
+  function hapus(kunci) { try { localStorage.removeItem(kunci); } catch (e) { /* abaikan */ } }
+
+  ['pemilik', 'repo', 'branch', 'folder'].forEach(function (n) {
+    var v = baca('gh-' + n);
+    if (v) { elGh[n].value = v; }
+  });
+  var tokenTersimpan = baca('gh-token');
+  if (tokenTersimpan) { elGh.token.value = tokenTersimpan; elGh.ingat.checked = true; }
+
+  function simpanPengaturanGithub() {
+    ['pemilik', 'repo', 'branch', 'folder'].forEach(function (n) { tulis('gh-' + n, elGh[n].value.trim()); });
+    if (elGh.ingat.checked) { tulis('gh-token', elGh.token.value.trim()); } else { hapus('gh-token'); }
+  }
+
+  function pengaturanGithub() {
+    return {
+      pemilik: elGh.pemilik.value.trim(),
+      repo: elGh.repo.value.trim(),
+      branch: elGh.branch.value.trim() || 'main',
+      folder: elGh.folder.value.trim(),
+      token: elGh.token.value.trim()
+    };
+  }
+
+  function opsiSekarang() {
+    var maks = parseInt(elUmum.maks.value, 10);
+    if (!(maks >= 50)) { maks = 250; }
+    return {
+      ukuran: elUmum.ukuran.value,
+      maksKB: maks,
+      fokus: parseFloat(elUmum.fokus.value),
+      mime: elUmum.format.value
+    };
+  }
+
+  function slug(nama) {
+    var dasar = nama.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return (dasar || 'gambar').slice(0, 60);
+  }
+
+  function stempel() {
+    var d = new Date();
+    function dua(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + dua(d.getMonth() + 1) + dua(d.getDate()) + '-' + dua(d.getHours()) + dua(d.getMinutes()) + dua(d.getSeconds());
+  }
+
+  function muatGambar(berkas) {
+    return new Promise(function (selesai, gagal) {
+      var url = URL.createObjectURL(berkas);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); selesai(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); gagal(new Error('Berkas ini tidak bisa dibaca sebagai gambar.')); };
+      img.src = url;
+    });
+  }
+
+  function salin(teks, tombol) {
+    function berhasil() { var lama = tombol.textContent; tombol.textContent = 'Tersalin'; setTimeout(function () { tombol.textContent = lama; }, 1500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(berhasil, function () { /* abaikan */ });
+    }
+  }
+
+  function buat(tag, kelas, teks) {
+    var e = document.createElement(tag);
+    if (kelas) { e.className = kelas; }
+    if (teks !== undefined) { e.textContent = teks; }
+    return e;
+  }
+
+  function buatSlider(judul, min, maks, nilai, format, saatUbah) {
+    var wadah = buat('div', 'sl');
+    var kepala = buat('div', 'sl-judul');
+    kepala.appendChild(buat('div', '', judul));
+    var label = buat('span', '', format(nilai));
+    kepala.appendChild(label);
+    var input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(min);
+    input.max = String(maks);
+    input.step = '1';
+    input.value = String(nilai);
+    input.setAttribute('aria-label', judul);
+    input.addEventListener('input', function () {
+      var v = parseInt(input.value, 10);
+      label.textContent = format(v);
+      saatUbah(v);
+    });
+    wadah.appendChild(kepala);
+    wadah.appendChild(input);
+    return {
+      el: wadah,
+      atur: function (v) { input.value = String(v); label.textContent = format(v); }
+    };
+  }
+
+  function tambahKartu(namaBerkas, sumber) {
+    var par = parBawaan(opsiSekarang());
+    var kartu = { nama: namaBerkas, sumber: sumber, par: par, versi: 0, hasil: null, ekstensi: 'jpg', tunda: null };
+
+    var el = buat('div', 'kartu gambar-kartu');
+    var kepala = buat('div', 'kepala');
+    var judul = buat('div', 'nama', namaBerkas);
+    var btnHapus = buat('button', 'biasa hapus', 'Hapus');
+    btnHapus.type = 'button';
+    kepala.appendChild(judul);
+    kepala.appendChild(btnHapus);
+
+    var isi = buat('div', 'isi');
+    var kiri = buat('div');
+    var bungkus = buat('div', 'kanvas-bungkus');
+    var tampil = document.createElement('canvas');
+    tampil.setAttribute('aria-label', 'Pratinjau ' + namaBerkas);
+    bungkus.appendChild(tampil);
+    kiri.appendChild(bungkus);
+    kiri.appendChild(buat('p', 'petunjuk', 'Geser gambar dengan mouse atau jari. Zoom dengan penggeser atau roda mouse.'));
+
+    var kanan = buat('div', 'atur');
+    var sZoom = buatSlider('Zoom', 100, 300, 100, function (v) { return v + '%'; }, function (v) { par.zoom = v / 100; saatBerubah(); });
+    var sTerang = buatSlider('Kecerahan', -50, 50, 0, function (v) { return (v > 0 ? '+' : '') + v; }, function (v) { par.kecerahan = v; saatBerubah(); });
+    var sKontras = buatSlider('Kontras', -50, 50, 0, function (v) { return (v > 0 ? '+' : '') + v; }, function (v) { par.kontras = v; saatBerubah(); });
+    var sNoise = buatSlider('Bersihkan noise', 0, 100, 0, function (v) { return v === 0 ? 'mati' : v + '%'; }, function (v) { par.noise = v; saatBerubah(); });
+    kanan.appendChild(sZoom.el);
+    kanan.appendChild(sTerang.el);
+    kanan.appendChild(sKontras.el);
+    kanan.appendChild(sNoise.el);
+
+    var lencana = buat('span', 'lencana proses', 'Memproses...');
+    var info = buat('div', 'info', '');
+    var tombol = buat('div', 'tombol');
+    var btnUnduh = buat('button', 'utama', 'Unduh');
+    btnUnduh.type = 'button';
+    btnUnduh.disabled = true;
+    var btnLink = buat('button', 'biasa', 'Buat link');
+    btnLink.type = 'button';
+    btnLink.disabled = true;
+    var btnReset = buat('button', 'biasa', 'Atur ulang');
+    btnReset.type = 'button';
+    tombol.appendChild(btnUnduh);
+    tombol.appendChild(btnLink);
+    tombol.appendChild(btnReset);
+    var kotakLink = buat('div', 'link-hasil');
+    kanan.appendChild(lencana);
+    kanan.appendChild(info);
+    kanan.appendChild(tombol);
+    kanan.appendChild(kotakLink);
+
+    isi.appendChild(kiri);
+    isi.appendChild(kanan);
+    el.appendChild(kepala);
+    el.appendChild(isi);
+    elDaftar.appendChild(el);
+
+    function pakaiTampilan(w, h) {
+      if (tampil.width !== w) { tampil.width = w; }
+      if (tampil.height !== h) { tampil.height = h; }
+      return tampil;
+    }
+
+    /* pratinjau cepat tanpa pembersih noise, dipakai selama menggeser */
+    function renderCepat() {
+      var k = gambarKeKanvas(kartu.sumber, opsiSekarang(), par, pakaiTampilan);
+      terapkanPenyesuaian(k, par);
+    }
+
+    async function renderPenuh() {
+      var v = ++kartu.versi;
+      var opsi = opsiSekarang();
+      lencana.className = 'lencana proses';
+      lencana.textContent = par.noise > 0 ? 'Membersihkan noise...' : 'Memproses...';
+      btnUnduh.disabled = true;
+      btnLink.disabled = true;
+      var k = await buatHasil(kartu.sumber, opsi, par, buatKanvasBawaan, function () { return v !== kartu.versi; });
+      if (!k || v !== kartu.versi) { return; }
+      var ctx = pakaiTampilan(k.width, k.height).getContext('2d');
+      ctx.drawImage(k, 0, 0);
+      var hasil = await enkodeKeBatas(k, opsi, buatKanvasBawaan);
+      if (v !== kartu.versi) { return; }
+      kartu.hasil = hasil;
+      kartu.ekstensi = hasil.blob.type === 'image/webp' ? 'webp' : (hasil.blob.type === 'image/png' ? 'png' : 'jpg');
+      var kb = Math.round(hasil.blob.size / 1024);
+      var aman = !hasil.melebihi && kb <= opsi.maksKB;
+      lencana.className = 'lencana ' + (aman ? 'aman' : 'lebih');
+      lencana.textContent = aman ? 'Siap dipakai' : 'Masih di atas batas';
+      var teks = hasil.w + ' \u00d7 ' + hasil.h + ' px \u00b7 ' + kb + ' KB \u00b7 kualitas ' + Math.round(hasil.kualitas * 100) + '%';
+      if (hasil.diperkecil) { teks += ' \u00b7 ukuran diperkecil agar muat'; }
+      if (kartu.ekstensi !== (opsi.mime === 'image/webp' ? 'webp' : 'jpg')) { teks += ' \u00b7 browser ini tidak mendukung format yang dipilih'; }
+      info.textContent = teks;
+      btnUnduh.disabled = false;
+      btnLink.disabled = false;
+    }
+
+    function jadwalkan(tunda) {
+      if (kartu.tunda) { clearTimeout(kartu.tunda); }
+      kartu.tunda = setTimeout(renderPenuh, tunda);
+    }
+
+    function saatBerubah() {
+      kartu.versi++;
+      lencana.className = 'lencana proses';
+      lencana.textContent = 'Memproses...';
+      btnUnduh.disabled = true;
+      btnLink.disabled = true;
+      renderCepat();
+      jadwalkan(par.noise > 0 ? 500 : 250);
+    }
+
+    /* geser dengan mouse atau jari */
+    var seret = null;
+    tampil.addEventListener('pointerdown', function (e) {
+      var g = geometri(kartu.sumber, opsiSekarang(), par);
+      seret = { x: e.clientX, y: e.clientY, dx: g.dx, dy: g.dy };
+      tampil.classList.add('geser');
+      if (tampil.setPointerCapture && e.pointerId !== undefined) { try { tampil.setPointerCapture(e.pointerId); } catch (err) { /* abaikan */ } }
+    });
+    tampil.addEventListener('pointermove', function (e) {
+      if (!seret) { return; }
+      var g = geometri(kartu.sumber, opsiSekarang(), par);
+      var rasio = tampil.width / (tampil.clientWidth || tampil.width);
+      var dx = Math.min(0, Math.max(g.rx, seret.dx + (e.clientX - seret.x) * rasio));
+      var dy = Math.min(0, Math.max(g.ry, seret.dy + (e.clientY - seret.y) * rasio));
+      par.fx = g.rx === 0 ? 0.5 : dx / g.rx;
+      par.fy = g.ry === 0 ? par.fy : dy / g.ry;
+      saatBerubah();
+    });
+    function lepas() { seret = null; tampil.classList.remove('geser'); }
+    tampil.addEventListener('pointerup', lepas);
+    tampil.addEventListener('pointercancel', lepas);
+    tampil.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var baru = Math.min(300, Math.max(100, Math.round(par.zoom * 100) + (e.deltaY < 0 ? 5 : -5)));
+      par.zoom = baru / 100;
+      sZoom.atur(baru);
+      saatBerubah();
+    }, { passive: false });
+
+    btnReset.addEventListener('click', function () {
+      var baru = parBawaan(opsiSekarang());
+      par.zoom = baru.zoom; par.fx = baru.fx; par.fy = baru.fy; par.kecerahan = 0; par.kontras = 0; par.noise = 0;
+      sZoom.atur(100); sTerang.atur(0); sKontras.atur(0); sNoise.atur(0);
+      saatBerubah();
+    });
+
+    btnHapus.addEventListener('click', function () {
+      kartu.versi++;
+      if (kartu.tunda) { clearTimeout(kartu.tunda); }
+      semuaKartu.splice(semuaKartu.indexOf(kartu), 1);
+      elDaftar.removeChild(el);
+    });
+
+    function namaKeluar() { return slug(namaBerkas) + '-sampul.' + kartu.ekstensi; }
+
+    btnUnduh.addEventListener('click', function () {
+      if (!kartu.hasil) { return; }
+      var url = URL.createObjectURL(kartu.hasil.blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = namaKeluar();
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    });
+
+    btnLink.addEventListener('click', async function () {
+      if (!kartu.hasil) { return; }
+      var cfg = pengaturanGithub();
+      kotakLink.textContent = '';
+      var pesan = buat('div', 'pesan');
+      kotakLink.appendChild(pesan);
+      if (!cfg.pemilik || !cfg.repo || !cfg.token) {
+        elGh.kotak.open = true;
+        pesan.className = 'pesan galat';
+        pesan.textContent = 'Isi dulu nama akun, nama repo, dan token di bagian GitHub di bawah.';
+        elGh.kotak.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      simpanPengaturanGithub();
+      btnLink.disabled = true;
+      pesan.textContent = 'Mengunggah ke GitHub...';
+      try {
+        var namaUnggah = slug(namaBerkas) + '-' + stempel() + '.' + kartu.ekstensi;
+        var tautan = await unggahKeGithub(kartu.hasil.blob, namaUnggah, cfg);
+        kotakLink.textContent = '';
+        [['Link gambar (disarankan)', tautan.cdn], ['Link GitHub Pages (aktif setelah 1-2 menit, jika Pages dinyalakan)', tautan.pages]].forEach(function (p) {
+          var wadah = buat('div');
+          wadah.style.marginTop = '8px';
+          wadah.appendChild(buat('div', '', p[0]));
+          var kotak = buat('div', 'kotak');
+          var isiLink = document.createElement('input');
+          isiLink.type = 'text';
+          isiLink.readOnly = true;
+          isiLink.value = p[1];
+          isiLink.addEventListener('focus', function () { isiLink.select(); });
+          var salinTombol = buat('button', 'biasa', 'Salin');
+          salinTombol.type = 'button';
+          salinTombol.addEventListener('click', function () { salin(p[1], salinTombol); });
+          kotak.appendChild(isiLink);
+          kotak.appendChild(salinTombol);
+          wadah.appendChild(kotak);
+          kotakLink.appendChild(wadah);
+        });
+        kotakLink.appendChild(buat('div', 'pesan', 'Kalau link pertama belum terbuka, tunggu sekitar satu menit lalu coba lagi.'));
+      } catch (galat) {
+        kotakLink.textContent = '';
+        kotakLink.appendChild(buat('div', 'pesan galat', galat.message || 'Gagal mengunggah.'));
+      }
+      btnLink.disabled = false;
+    });
+
+    kartu.perbarui = function () { saatBerubah(); };
+    kartu.aturFokus = function (fy) { par.fy = fy; };
+    semuaKartu.push(kartu);
+    renderCepat();
+    jadwalkan(0);
+    return kartu;
+  }
+
+  async function tanganiBerkas(daftar) {
+    var gambar = Array.prototype.filter.call(daftar, function (b) { return /^image\//.test(b.type); });
+    for (var i = 0; i < gambar.length; i++) {
+      try {
+        var sumber = await muatGambar(gambar[i]);
+        tambahKartu(gambar[i].name, sumber);
+      } catch (galat) {
+        var p = buat('div', 'kartu');
+        p.appendChild(buat('div', 'pesan galat', gambar[i].name + ': ' + (galat.message || 'Gagal diproses.')));
+        elDaftar.appendChild(p);
+      }
+    }
+  }
+
+  /* pengaturan umum berubah: hitung ulang semua gambar */
+  elUmum.fokus.addEventListener('change', function () {
+    var fy = parseFloat(elUmum.fokus.value);
+    semuaKartu.forEach(function (k) { k.aturFokus(fy); k.perbarui(); });
+  });
+  ['ukuran', 'maks', 'format'].forEach(function (n) {
+    elUmum[n].addEventListener('change', function () { semuaKartu.forEach(function (k) { k.perbarui(); }); });
+  });
+
+  elArea.addEventListener('click', function () { elBerkas.click(); });
+  elArea.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elBerkas.click(); } });
+  elBerkas.addEventListener('change', function () { tanganiBerkas(elBerkas.files); elBerkas.value = ''; });
+  ['dragenter', 'dragover'].forEach(function (n) {
+    elArea.addEventListener(n, function (e) { e.preventDefault(); elArea.classList.add('aktif'); });
+  });
+  ['dragleave', 'drop'].forEach(function (n) {
+    elArea.addEventListener(n, function (e) { e.preventDefault(); elArea.classList.remove('aktif'); });
+  });
+  elArea.addEventListener('drop', function (e) { if (e.dataTransfer) { tanganiBerkas(e.dataTransfer.files); } });
+  document.addEventListener('paste', function (e) {
+    var item = e.clipboardData && e.clipboardData.files;
+    if (item && item.length) { tanganiBerkas(item); }
+  });
+
+  /* untuk pengujian */
+  window.__alat = {
+    proses: proses, buatHasil: buatHasil, enkodeKeBatas: enkodeKeBatas, geometri: geometri,
+    terapkanPenyesuaian: terapkanPenyesuaian, bersihkanNoise: bersihkanNoise,
+    ukuranTujuan: ukuranTujuan, unggahKeGithub: unggahKeGithub, tambahKartu: tambahKartu, PRESET: PRESET
+  };
+})();
+</script>
+</body>
+</html>
